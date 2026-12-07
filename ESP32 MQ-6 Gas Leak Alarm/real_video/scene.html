@@ -1,0 +1,558 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1920px;height:1080px;overflow:hidden;background:#d9d5cd;font-family:-apple-system,'Helvetica Neue',Arial,sans-serif}
+#stage{position:absolute;inset:0}
+svg#world{position:absolute;inset:0}
+.ov{position:absolute;inset:0;pointer-events:none}
+#light{background:radial-gradient(ellipse 75% 70% at 38% 30%,rgba(255,244,225,.30),rgba(255,244,225,0) 60%),
+ radial-gradient(ellipse 120% 100% at 50% 50%,rgba(0,0,0,0) 55%,rgba(20,14,8,.42) 100%)}
+#grade{background:rgba(255,190,120,.05);mix-blend-mode:multiply}
+#grain{opacity:.07;mix-blend-mode:overlay}
+#lower{position:absolute;left:90px;bottom:84px;opacity:0;transform:translateY(20px)}
+#lower .chip{display:inline-block;background:rgba(20,22,40,.86);color:#ffb35c;font-weight:700;font-size:24px;letter-spacing:3px;
+ text-transform:uppercase;padding:10px 18px;border-radius:10px 10px 0 0}
+#lower .t{background:rgba(20,22,40,.86);color:#fff;font-size:44px;font-weight:800;padding:14px 26px 18px;border-radius:0 12px 12px 12px;
+ box-shadow:0 18px 40px rgba(0,0,0,.25)}
+#lower .t span{color:#9fd0ff}
+#title{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;
+ background:radial-gradient(ellipse at center,rgba(15,16,30,.72),rgba(15,16,30,.86));color:#fff}
+#title .k{font-size:28px;letter-spacing:8px;color:#ffb35c;font-weight:700}
+#title h1{font-size:104px;font-weight:900;margin:18px 0 10px;text-shadow:0 10px 40px rgba(0,0,0,.5)}
+#title p{font-size:38px;color:#cfd3ef}
+#serial{position:absolute;right:40px;top:40px;width:560px;background:#0f1117;border-radius:14px;overflow:hidden;
+ box-shadow:0 30px 70px rgba(0,0,0,.45);opacity:0;font-family:Menlo,monospace}
+#serial .hd{background:#2a2d38;color:#c9ccd8;font:600 22px -apple-system,Arial;padding:12px 18px;display:flex;gap:10px;align-items:center}
+#serial .hd i{width:14px;height:14px;border-radius:50%;display:inline-block}
+#serial .bd{padding:14px 18px;height:350px;font-size:19px;line-height:1.55;color:#d6d9e6;white-space:pre;overflow:hidden}
+#serial .bd .g{color:#ff6b6b;font-weight:700}
+#serial .ft{border-top:1px solid #262a36;color:#7d8299;font-size:18px;padding:10px 20px;display:flex;justify-content:space-between}
+#fade{position:absolute;inset:0;background:#000;opacity:0}
+#ide{position:absolute;inset:0;display:none}
+#ide .bk{position:absolute;inset:0;background:rgba(12,14,22,.62);backdrop-filter:blur(14px)}
+#ide .win{position:absolute;left:0;top:0;width:2928px;height:1922px;transform-origin:0 0;border-radius:22px;overflow:hidden;
+ box-shadow:0 60px 160px rgba(0,0,0,.6);background:#fff}
+#ide .tb{height:70px;background:linear-gradient(#ececec,#dcdcdc);border-bottom:1px solid #c4c4c4;position:relative;
+ font:600 28px -apple-system,Arial;color:#4a4a4a;text-align:center;line-height:70px}
+#ide .tb i{position:absolute;top:22px;width:26px;height:26px;border-radius:50%}
+#ide .scr{position:absolute;left:0;top:70px;width:2928px;height:1852px}
+#ide .scr > *{position:absolute}
+.mono{font-family:Menlo,monospace}
+#bPatch{left:300px;top:18px;width:350px;height:54px;background:#fff;font:27px -apple-system,Arial;color:rgb(81,91,96);line-height:54px;padding-left:24px}
+#bMenu{left:249px;top:80px;width:540px;background:#fff;border-radius:10px;box-shadow:0 18px 50px rgba(0,0,0,.35);overflow:hidden;font:28px -apple-system,Arial;color:#333}
+#bMenu div{height:56px;line-height:56px;padding-left:30px}
+.pill{font:700 30px -apple-system,Arial;padding:10px 24px;border-radius:30px;white-space:nowrap;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+#sPatch{left:2140px;top:1810px;width:676px;height:40px;background:rgb(46,107,111);color:#fff;font:25px -apple-system,Arial;line-height:40px;text-align:right;padding-right:18px}
+#l9hl{left:97px;top:371px;width:2831px;height:38px;background:rgba(255,226,120,.45);mix-blend-mode:multiply}
+#l9{left:498px;top:369px;width:780px;height:40px;background:#fff;font-size:26px;letter-spacing:-1.25px;line-height:40px;white-space:pre;padding-left:5px}
+#upRing{left:76px;top:0;width:92px;height:92px;border-radius:50%;border:6px solid #ffb35c}
+#pClip{left:97px;top:1290px;width:2831px;height:518px;overflow:hidden}
+#panel{position:absolute;inset:0;background:#000}
+#panel .tabs{height:62px;background:rgb(237,241,241);font:28px -apple-system,Arial;color:#555;display:flex;gap:44px;padding-left:16px;border-top:1px solid #ccd}
+#panel .tabs div{line-height:58px;border-bottom:4px solid transparent}
+#panel .tabs div.on{color:#111;border-color:rgb(46,107,111)}
+#panel .bar{height:66px;background:#fff;border-bottom:1px solid #ddd;display:none;align-items:center;gap:20px;padding:0 20px;font:25px -apple-system,Arial;color:#999}
+#panel .bar .in{flex:1;border:1px solid #ccc;border-radius:6px;height:46px;line-height:46px;padding-left:14px}
+#panel .bar .dd{border:1px solid #bbb;border-radius:6px;height:46px;line-height:46px;padding:0 18px;color:#333}
+#panel .body{padding:14px 22px;font:25px Menlo,monospace;line-height:38px;color:#e8e8e8;white-space:pre}
+#toast{left:1700px;top:1180px;width:620px;height:100px;background:#fff;border-radius:12px;box-shadow:0 16px 50px rgba(0,0,0,.3);
+ font:28px -apple-system,Arial;color:#333;line-height:100px;padding-left:30px;border-left:8px solid #28a745}
+#cursor{left:0;top:0;transform-origin:0 0}
+#ripple{left:0;top:0;width:80px;height:80px;margin:-40px 0 0 -40px;border-radius:50%;border:5px solid #ffb35c}
+
+</style></head>
+<body>
+<div id="stage">
+<svg id="world" width="1920" height="1080" viewBox="0 0 1920 1080">
+ <defs>
+  <filter id="deskTex" x="0" y="0" width="100%" height="100%">
+   <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" seed="7" result="n"/>
+   <feColorMatrix in="n" type="matrix" values="0 0 0 0 0.84  0 0 0 0 0.82  0 0 0 0 0.79  0 0 0 0.55 0" result="c"/>
+   <feTurbulence type="fractalNoise" baseFrequency="0.004 0.01" numOctaves="2" seed="3" result="m"/>
+   <feColorMatrix in="m" type="matrix" values="0 0 0 0 0.6  0 0 0 0 0.55  0 0 0 0 0.5  0 0 0 0.25 0" result="mc"/>
+   <feMerge><feMergeNode in="mc"/><feMergeNode in="c"/></feMerge>
+  </filter>
+  <linearGradient id="metal" x1="0" x2="1"><stop offset="0" stop-color="#8d8f94"/><stop offset=".45" stop-color="#f2f3f5"/><stop offset="1" stop-color="#7c7e84"/></linearGradient>
+  <linearGradient id="lightBody" x1="0" x2="1"><stop offset="0" stop-color="#7d0f16"/><stop offset=".35" stop-color="#e2343f"/><stop offset=".6" stop-color="#ff6d74"/><stop offset="1" stop-color="#8a1219"/></linearGradient>
+  <linearGradient id="cableG" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#3a3a3e"/><stop offset=".5" stop-color="#111"/><stop offset="1" stop-color="#2a2a2e"/></linearGradient>
+  <radialGradient id="ledGlow"><stop offset="0" stop-color="#fff2f0" stop-opacity="1"/><stop offset=".18" stop-color="#ff4b3a" stop-opacity=".95"/><stop offset=".5" stop-color="#ff1e1e" stop-opacity=".35"/><stop offset="1" stop-color="#ff0000" stop-opacity="0"/></radialGradient>
+  <radialGradient id="gasP"><stop offset="0" stop-color="#e9f4ff" stop-opacity=".55"/><stop offset="1" stop-color="#e9f4ff" stop-opacity="0"/></radialGradient>
+  <filter id="softShadow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter>
+  <filter id="gasBlur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter>
+ </defs>
+ <g id="cam">
+  <rect x="-1500" y="-1200" width="5000" height="3600" fill="#dcd8d0"/>
+  <rect x="-1500" y="-1200" width="5000" height="3600" filter="url(#deskTex)" opacity=".9"/>
+  <g id="layerUnder"></g>
+  <g id="layerParts"></g>
+  <g id="layerWires"></g>
+  <g id="layerTop"></g>
+  <g id="layerLabels"></g>
+ </g>
+</svg>
+<div class="ov" id="light"></div>
+<div class="ov" id="grade"></div>
+<canvas class="ov" id="grain" width="960" height="540" style="width:1920px;height:1080px"></canvas>
+<div id="serial"><div class="hd"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i>
+ &nbsp;Serial Monitor — /dev/cu.usbserial-0001</div><div class="bd" id="sbody"></div>
+ <div class="ft"><span>gasThreshold = 1500</span><span>115200 baud</span></div></div>
+<div id="ide"><div class="bk"></div><div class="win" id="win">
+ <div class="tb"><i style="left:26px;background:#ff5f57"></i><i style="left:66px;background:#febc2e"></i><i style="left:106px;background:#28c840"></i>sketch_nov9a | Arduino IDE 2</div>
+ <div class="scr" id="scr"><img id="codeImg" style="left:0;top:0;width:2928px;height:1852px">
+  <div id="bPatch">ESP32 Dev Module</div>
+  <div id="sPatch">ESP32 Dev Module on /dev/cu.usbserial-0001</div>
+  <div id="bMenu"><div>Metro ESP-32</div><div id="bItem2">ESP32 Dev Module</div><div>ESP32 Wrover Module</div><div style="color:#888">Select other board and port…</div></div>
+  <div class="pill" id="tagWrong" style="left:720px;top:16px;background:#e5383b;color:#fff">✗ Wrong board</div>
+  <div class="pill" id="tagOk" style="left:720px;top:16px;background:#1e9e57;color:#fff">✓ ESP32 Dev Module</div>
+  <div id="l9hl"></div><div id="l9" class="mono"></div>
+  <div class="pill" id="tagThr" style="left:600px;top:418px;background:#1e9e57;color:#fff">✓ above clean-air reading (~600)</div>
+  <div id="upRing"></div>
+  <div id="pClip"><div id="panel"><div class="tabs"><div id="tabOut" class="on">Output</div><div id="tabSer">Serial Monitor</div></div>
+   <div class="bar" id="sbar"><div class="in">Message (Enter to send message to 'ESP32 Dev Module' on '/dev/cu.usbserial-0001')</div>
+    <div class="dd">New Line ▾</div><div class="dd" id="baud">115200 baud ▾</div></div>
+   <div class="body" id="pbody"></div></div></div>
+  <div id="toast">✓&nbsp; Done uploading.</div>
+  <div id="ripple"></div>
+  <svg id="cursor" width="40" height="56" viewBox="0 0 20 28"><path d="M1 1 L1 22 L6.5 16.8 L10 25.5 L13.4 24 L9.9 15.6 L17 15.6 Z" fill="#111" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>
+ </div></div></div>
+<div id="lower"><div class="chip" id="lchip"></div><div class="t" id="ltitle"></div></div>
+<div id="title"><div class="k">ESP32 PROJECT · REAL SETUP</div><h1>Gas Leak Alarm with MQ-6</h1><p>Step-by-step wiring and live test</p></div>
+<div id="fade"></div>
+</div>
+<script>
+const NS = "http://www.w3.org/2000/svg";
+const $ = id => document.getElementById(id);
+const el = (tag, attrs = {}, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const lerp = (a, b, t) => a + (b - a) * t;
+const ease = t => { t = clamp(t); return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+const smooth = t => { t = clamp(t); return t * t * (3 - 2 * t); };
+const hash = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+
+// ---------------- parts ----------------
+// center x,y in world, display width w, rotation (deg), natural size nw x nh
+const P = {
+  esp:    {x: 1010, y: 520, w: 780, rot: 0,   nw: 1000, nh: 900},
+  mq6:    {x: 330,  y: 560, w: 420, rot: 0,   nw: 876,  nh: 876},
+  led:    {x: 1380, y: 880, w: 300, rot: 90,  nw: 500,  nh: 500},
+  jumper: {x: 1560, y: 260, w: 360, rot: -6,  nw: 1000, nh: 1000},
+};
+function toWorld(p, ix, iy) {
+  const s = p.w / p.nw, a = p.rot * Math.PI / 180;
+  const dx = (ix - p.nw / 2) * s, dy = (iy - p.nh / 2) * s;
+  return [p.x + dx * Math.cos(a) - dy * Math.sin(a), p.y + dx * Math.sin(a) + dy * Math.cos(a)];
+}
+const espPin = k => toWorld(P.esp, 211 + k * 23.43, 469 + k * 14.5);   // bottom header, k=0 EN ... 14 VIN
+const mqPinsImg = [[256, 814], [310, 828], [369, 828], [432, 836]];     // VCC GND DO AO
+const mqPin = i => toWorld(P.mq6, ...mqPinsImg[i]);
+const PIN = {
+  vin: espPin(14), gnd: espPin(13), d12: espPin(11), d35: espPin(4), d34: espPin(3),
+  gndTop: toWorld(P.esp, 712, 430),
+  mqVcc: mqPin(0), mqGnd: mqPin(1), mqDo: mqPin(2), mqAo: mqPin(3),
+  ledLong: toWorld(P.led, 45, 470), ledShort: toWorld(P.led, 40, 405),
+  ledDome: toWorld(P.led, 405, 88), usb: toWorld(P.esp, 712, 528), mqCap: toWorld(P.mq6, 500, 190),
+};
+
+const partEls = {};
+function makePart(id, href, layer) {
+  const p = P[id];
+  const f = el("filter", {id: "f-" + id, x: "-40%", y: "-40%", width: "180%", height: "180%"}, document.querySelector("defs"));
+  const b = el("feGaussianBlur", {in: "SourceGraphic", stdDeviation: 0, result: "b"}, f);
+  el("feDropShadow", {in: "b", dx: 10, dy: 18, stdDeviation: 12, "flood-color": "#2a1d10", "flood-opacity": .38}, f);
+  const g = el("g", {filter: `url(#f-${id})`}, layer);
+  const s = p.w / p.nw;
+  const inner = el("g", {transform: `translate(${p.x} ${p.y}) rotate(${p.rot}) translate(${-p.w / 2} ${-p.nh * s / 2})`}, g);
+  el("image", {href, width: p.w, height: p.nh * s}, inner);
+  partEls[id] = {g, blur: b, inner};
+}
+
+// ---------- wires ----------
+const WIRES = {
+  vcc:  {a: "mqVcc",   b: "vin",    col: "#d7262b", c1: [0, 175], c2: [-30, 160]},
+  gnd:  {a: "mqGnd",   b: "gnd",    col: "#26262b", c1: [0, 200], c2: [-40, 185]},
+  ao:   {a: "mqAo",    b: "d34",    col: "#1f6fe0", c1: [0, 245], c2: [-20, 215]},
+  do:   {a: "mqDo",    b: "d35",    col: "#1e9e57", c1: [0, 222], c2: [-20, 195]},
+  ledp: {a: "ledLong", b: "d12",    col: "#f28c00", c1: [-80, -70], c2: [10, 150]},
+  ledg: {a: "ledShort",b: "gndTop", col: "#3b3b40", c1: [-40, -90], c2: [90, 70], under: true},
+};
+function shade(hex, f) { const n = parseInt(hex.slice(1), 16); let r = n >> 16, g = n >> 8 & 255, b = n & 255;
+  const m = c => Math.round(f < 0 ? c * (1 + f) : c + (255 - c) * f); return `rgb(${m(r)},${m(g)},${m(b)})`; }
+function makeWire(id) {
+  const w = WIRES[id], A = PIN[w.a], B = PIN[w.b];
+  const d = `M${A[0]} ${A[1]} C${A[0] + w.c1[0]} ${A[1] + w.c1[1]} ${B[0] + w.c2[0]} ${B[1] + w.c2[1]} ${B[0]} ${B[1]}`;
+  const layer = w.under ? $("layerUnder") : $("layerWires");
+  const f = el("filter", {id: "fw-" + id, x: "-20%", y: "-20%", width: "140%", height: "140%"}, document.querySelector("defs"));
+  const bl = el("feGaussianBlur", {in: "SourceGraphic", stdDeviation: 0}, f);
+  const g = el("g", {filter: `url(#fw-${id})`, opacity: 0}, layer);
+  const sh = el("path", {d, fill: "none", stroke: "#2a1a0a", "stroke-width": 10, "stroke-linecap": "round", opacity: .28,
+    transform: "translate(7 11)", filter: "url(#softShadow)", pathLength: 1, "stroke-dasharray": "1 1"}, g);
+  const o = el("path", {d, fill: "none", stroke: shade(w.col, -.45), "stroke-width": 11, "stroke-linecap": "round", pathLength: 1, "stroke-dasharray": "1 1"}, g);
+  const m = el("path", {d, fill: "none", stroke: w.col, "stroke-width": 8, "stroke-linecap": "round", pathLength: 1, "stroke-dasharray": "1 1"}, g);
+  const h = el("path", {d, fill: "none", stroke: shade(w.col, .55), "stroke-width": 2.4, "stroke-linecap": "round", opacity: .8,
+    transform: "translate(-1.6 -1.6)", pathLength: 1, "stroke-dasharray": "1 1"}, g);
+  const mk = () => { const c = el("g", {}, g);
+    el("rect", {x: -9, y: -24, width: 18, height: 48, rx: 2.5, fill: "#151517", stroke: "#000", "stroke-width": 1}, c);
+    el("rect", {x: -6, y: -20, width: 4, height: 40, rx: 2, fill: "#3a3a3f"}, c);
+    el("rect", {x: -3, y: -6, width: 6, height: 10, fill: "url(#metal)", opacity: .9}, c);
+    return c; };
+  const c0 = mk(), c1 = mk();
+  WIRES[id].els = {g, bl, paths: [sh, o, m, h], c0, c1, ref: m, A, B};
+}
+function placeConn(c, pt, ang, back) {
+  const r = ang * 180 / Math.PI + 90;
+  c.setAttribute("transform", `translate(${pt[0]} ${pt[1]}) rotate(${r}) translate(0 ${back})`);
+}
+
+// ---------- extras: usb cable, lighter, led glow, gas, labels ----------
+let usb, lighter, ledGlow, gasG, gasParts = [];
+function makeExtras() {
+  // USB cable (plug points into the port along the board axis)
+  usb = el("g", {opacity: 1}, $("layerTop"));
+  const U = PIN.usb, ang = 31;
+  const plugG = el("g", {}, usb);
+  usb.plug = plugG;
+  const cablePath = el("path", {fill: "none", stroke: "url(#cableG)", "stroke-width": 20, "stroke-linecap": "round"}, plugG);
+  el("rect", {x: 6, y: -11, width: 24, height: 22, rx: 3, fill: "url(#metal)"}, plugG);
+  el("rect", {x: 26, y: -19, width: 70, height: 38, rx: 9, fill: "#1b1b1d", stroke: "#000"}, plugG);
+  el("rect", {x: 32, y: -15, width: 56, height: 8, rx: 4, fill: "#3b3b40", opacity: .7}, plugG);
+  cablePath.setAttribute("d", "M92 0 C 260 0, 380 -260, 900 -330");
+  usb.U = U; usb.ang = ang;
+
+  // LED glow (screen-ish additive)
+  ledGlow = el("circle", {cx: PIN.ledDome[0], cy: PIN.ledDome[1], r: 200, fill: "url(#ledGlow)", opacity: 0}, $("layerTop"));
+  ledGlow.core = el("circle", {cx: PIN.ledDome[0], cy: PIN.ledDome[1], r: 30, fill: "#ff4a30", opacity: 0, filter: "url(#gasBlur)"}, $("layerTop"));
+  ledGlow.hot = el("circle", {cx: PIN.ledDome[0] - 4, cy: PIN.ledDome[1] - 4, r: 9, fill: "#fff4e0", opacity: 0, filter: "url(#softShadow)"}, $("layerTop"));
+  ledGlow.spill = el("ellipse", {cx: PIN.ledDome[0] - 10, cy: PIN.ledDome[1] + 20, rx: 330, ry: 230, fill: "url(#ledGlow)", opacity: 0, style: "mix-blend-mode:soft-light"}, $("layerUnder"));
+
+  // Butane lighter (drawn, unlit). Local coords: nozzle at (0,-100), body below.
+  lighter = el("g", {}, $("layerTop"));
+  const lf = el("filter", {id: "f-lighter", x: "-60%", y: "-60%", width: "220%", height: "220%"}, document.querySelector("defs"));
+  lighter.blur = el("feGaussianBlur", {in: "SourceGraphic", stdDeviation: 0, result: "b"}, lf);
+  el("feDropShadow", {in: "b", dx: 10, dy: 16, stdDeviation: 10, "flood-color": "#2a1d10", "flood-opacity": .4}, lf);
+  const li = el("g", {filter: "url(#f-lighter)"}, lighter);
+  lighter.inner = li;
+  el("rect", {x: -40, y: -40, width: 80, height: 190, rx: 16, fill: "url(#lightBody)"}, li);
+  el("rect", {x: -34, y: -30, width: 14, height: 170, rx: 7, fill: "#fff", opacity: .18}, li);
+  el("rect", {x: -42, y: -92, width: 84, height: 56, rx: 6, fill: "url(#metal)"}, li);
+  for (let i = 0; i < 5; i++) el("rect", {x: -30 + i * 14, y: -84, width: 6, height: 40, rx: 3, fill: "#5d6066", opacity: .7}, li);
+  lighter.btn = el("rect", {x: -38, y: -50, width: 34, height: 18, rx: 4, fill: "#2b2b2e"}, li);
+  el("circle", {cx: 16, cy: -98, r: 15, fill: "url(#metal)", stroke: "#666"}, li);
+  el("rect", {x: -10, y: -104, width: 12, height: 14, rx: 2, fill: "#9a9ca2"}, li);
+
+  gasG = el("g", {opacity: 0, filter: "url(#gasBlur)"}, $("layerTop"));
+  for (let i = 0; i < 26; i++) gasParts.push(el("circle", {r: 10, fill: "url(#gasP)"}, gasG));
+}
+
+const LABELS = {
+  mq_vcc: ["mqVcc", "VCC", "#d7262b", -78, 44], mq_gnd: ["mqGnd", "GND", "#26262b", -34, 84],
+  mq_do: ["mqDo", "DO", "#1e9e57", 22, 44], mq_ao: ["mqAo", "AO", "#1f6fe0", 62, 84],
+  esp_vin: ["vin", "VIN", "#d7262b", 34, 46], esp_gnd: ["gnd", "GND", "#26262b", 38, 30],
+  esp_d34: ["d34", "D34", "#1f6fe0", -20, 50], esp_d35: ["d35", "D35", "#1e9e57", 18, 56],
+  esp_d12: ["d12", "D12", "#f28c00", -10, 56], esp_gndTop: ["gndTop", "GND (other side)", "#3b3b40", 90, -150],
+  led_long: ["ledLong", "+ long leg", "#f28c00", -100, -10], led_short: ["ledShort", "– short leg", "#3b3b40", 80, -60],
+};
+const labelEls = {};
+function makeLabels() {
+  for (const k in LABELS) {
+    const [pin, txt, col, dx, dy] = LABELS[k];
+    const g = el("g", {opacity: 0}, $("layerLabels"));
+    const inner = el("g", {}, g);
+    el("line", {x1: 0, y1: 0, x2: dx, y2: dy, stroke: col, "stroke-width": 2.5}, inner);
+    el("circle", {r: 6, fill: "#fff", stroke: col, "stroke-width": 3}, inner);
+    const w = 20 + txt.length * 15;
+    el("rect", {x: dx - w / 2, y: dy - 18, width: w, height: 36, rx: 10, fill: "#fff", stroke: col, "stroke-width": 3}, inner);
+    el("text", {x: dx, y: dy + 8, "text-anchor": "middle", "font-size": 22, "font-weight": 800, fill: "#16171c",
+      "font-family": "-apple-system,Arial"}, inner).textContent = txt;
+    labelEls[k] = {g, inner, pin: PIN[pin]};
+  }
+}
+
+// ---------- timeline ----------
+let SEG = [], T_END = 0, SIM = null;
+function setTimeline(segs) {
+  let t = 0;
+  SEG = segs.map(s => { const o = Object.assign({}, s, {start: t}); t += s.dur; o.end = t; return o; });
+  T_END = t;
+  SIM = simulate();
+}
+const segById = id => SEG.find(s => s.id === id);
+function segAt(t) { for (let i = 0; i < SEG.length; i++) if (t < SEG[i].end) return i; return SEG.length - 1; }
+
+// gas level model and the sketch's loop, simulated
+function pressWindow() { const a = segById("alarm"); return [a.start + 1.0, a.start + 5.0]; }
+function gasLevel(t) {
+  const [p0, p1] = pressWindow();
+  let v = 615 + 18 * Math.sin(t * 1.7) + 14 * (hash(Math.floor(t * 2)) - .5);
+  const rise = x => 2330 * (1 - Math.exp(-x / 1.1));
+  if (t > p0) { const peak = rise(Math.min(t, p1) - p0); v += t < p1 ? peak : peak * Math.exp(-(t - p1) / 2.6); }
+  return Math.max(0, Math.round(v));
+}
+function simulate() {
+  const s0 = segById("ide_serial").start + 9.0, lines = [{t: s0 - .8, txt: "MQ-6 test started"}], ledOn = [];
+  let t = s0;
+  while (t < T_END) {
+    const v = gasLevel(t), doG = v > 2100;
+    const bars = "#".repeat(Math.floor(v / 100));
+    lines.push({t, txt: `Gas: ${v}  DO: ${doG ? "GAS" : "clean"}  ${bars}`});
+    if (v > 1500 || doG) {
+      lines.push({t: t + .02, txt: "!! GAS DETECTED - LED ON 5 sec !!", g: true});
+      ledOn.push([t + .02, t + 5.02]); t += 5.0;
+    }
+    t += 0.5;
+  }
+  return {lines, ledOn};
+}
+
+// ---------- render ----------
+function camAt(t) {
+  const i = segAt(t), s = SEG[i], prev = SEG[Math.max(0, i - 1)];
+  const from = i === 0 ? (s.camFrom || s.cam) : (prev.camEnd || prev.cam);
+  const k = ease((t - s.start) / (s.camT || 3.2));
+  const c = from.map((v, j) => lerp(v, s.cam[j], k));
+  // slow push-in during the shot
+  const drift = 1 + 0.035 * smooth((t - s.start) / s.dur);
+  return [c[0], c[1], c[2] * drift];
+}
+function focusBlur(id, t) {
+  const i = segAt(t), s = SEG[i], prev = SEG[Math.max(0, i - 1)];
+  const val = seg => (!seg.focus || seg.focus.includes(id)) ? 0 : 5.5;
+  return lerp(i === 0 ? val(s) : val(prev), val(s), smooth((t - s.start) / 1.6));
+}
+
+function render(t) {
+  const [cx, cy, z] = camAt(t);
+  const shx = 3 * Math.sin(t * .63) + 2 * Math.sin(t * 1.37 + 1), shy = 2.5 * Math.sin(t * .71 + 2) + 1.5 * Math.sin(t * 1.9);
+  const rot = .18 * Math.sin(t * .41);
+  $("cam").setAttribute("transform", `translate(${960 + shx} ${540 + shy}) rotate(${rot}) scale(${z}) translate(${-cx} ${-cy})`);
+
+  for (const id in partEls) partEls[id].blur.setAttribute("stdDeviation", focusBlur(id, t).toFixed(2));
+  lighter.blur.setAttribute("stdDeviation", focusBlur("lighter", t).toFixed(2));
+
+  // wires
+  for (const id in WIRES) {
+    const W = WIRES[id], E = W.els, sg = segById("w_" + id);
+    const p = sg ? ease((t - sg.start - 1.4) / 4.2) : 1;
+    E.g.setAttribute("opacity", p > 0 ? 1 : 0);
+    for (const pa of E.paths) pa.setAttribute("stroke-dashoffset", 1 - p);
+    E.bl.setAttribute("stdDeviation", focusBlur("w_" + id, t).toFixed(2));
+    const L = E.ref.getTotalLength();
+    const tan = (l) => { const a = E.ref.getPointAtLength(Math.max(0, l - 1)), b = E.ref.getPointAtLength(Math.min(L, l + 1)); return Math.atan2(b.y - a.y, b.x - a.x); };
+    placeConn(E.c0, E.A, tan(0) + Math.PI, -14);
+    const pt = E.ref.getPointAtLength(p * L);
+    placeConn(E.c1, [pt.x, pt.y], tan(p * L), -14);
+    E.c1.setAttribute("opacity", p > 0.02 ? 1 : 0);
+  }
+
+  // usb plug
+  const us = segById("usb"), up = us ? ease((t - us.start - 1.2) / 3.0) : 1;
+  const off = lerp(260, 0, up), a = usb.ang * Math.PI / 180;
+  usb.plug.setAttribute("transform", `translate(${usb.U[0] + Math.cos(a) * (off - 4)} ${usb.U[1] + Math.sin(a) * (off - 4)}) rotate(${usb.ang})`);
+  usb.setAttribute("opacity", t > us.start ? 1 : 0);
+  if (!usb.f) { usb.f = el("filter", {id: "f-usb", x: "-30%", y: "-30%", width: "160%", height: "160%"}, document.querySelector("defs"));
+    usb.fb = el("feGaussianBlur", {in: "SourceGraphic", stdDeviation: 0, result: "b"}, usb.f);
+    el("feDropShadow", {in: "b", dx: 8, dy: 14, stdDeviation: 9, "flood-color": "#2a1d10", "flood-opacity": .35}, usb.f);
+    usb.setAttribute("filter", "url(#f-usb)"); }
+  usb.fb.setAttribute("stdDeviation", focusBlur("usb", t).toFixed(2));
+
+  // lighter path: resting spot -> beside the sensor -> back
+  const rest = {x: 1640, y: 850, r: 104}, test = {x: PIN.mqCap[0] - 205, y: PIN.mqCap[1] + 15, r: 90};
+  const ls = segById("lighter"), lo = segById("outro");
+  let k = ease((t - ls.start - .6) / 3.6); k -= ease((t - lo.start - 1.5) / 4);
+  const L = {x: lerp(rest.x, test.x, k), y: lerp(rest.y, test.y, k), r: lerp(rest.r, test.r, k)};
+  lighter.setAttribute("transform", `translate(${L.x} ${L.y}) rotate(${L.r})`);
+  const [p0, p1] = pressWindow(), pressed = t > p0 && t < p1;
+  lighter.btn.setAttribute("transform", pressed ? "translate(0 7)" : "");
+  lighter.btn.setAttribute("fill", pressed ? "#4a4a50" : "#2b2b2e");
+
+  // gas wisps from nozzle (local (0,-104) rotated) toward the sensor cap
+  const ang = (L.r - 90) * Math.PI / 180, nz = [L.x + Math.cos(ang) * 104, L.y + Math.sin(ang) * 104];
+  const gOn = clamp((t - p0) / .5) * (1 - clamp((t - p1) / 2.5));
+  gasG.setAttribute("opacity", (gOn * .5).toFixed(3));
+  gasParts.forEach((c, i) => {
+    const ph = ((t - p0) * .55 + i / gasParts.length) % 1;
+    const dx = PIN.mqCap[0] - nz[0], dy = PIN.mqCap[1] - nz[1];
+    const wob = 18 * Math.sin(i * 2.1 + t * 2.3) * ph;
+    c.setAttribute("cx", nz[0] + dx * ph * 1.05 + wob * .3);
+    c.setAttribute("cy", nz[1] + dy * ph * 1.05 + wob - 25 * ph * ph);
+    c.setAttribute("r", 8 + 46 * ph);
+    c.setAttribute("opacity", (Math.sin(ph * Math.PI) * .9).toFixed(3));
+  });
+
+  // LED glow from the simulated sketch
+  let on = 0;
+  for (const [a0, a1] of SIM.ledOn) on = Math.max(on, clamp((t - a0) / .08) * (1 - clamp((t - a1) / .08)));
+  const flick = 1 + .03 * Math.sin(t * 40);
+  ledGlow.setAttribute("opacity", (on * .5 * flick).toFixed(3));
+  ledGlow.hot.setAttribute("opacity", (on * .9).toFixed(3));
+  ledGlow.core.setAttribute("opacity", (on * .6).toFixed(3));
+  ledGlow.spill.setAttribute("opacity", (on * .8).toFixed(3));
+
+  // labels (constant screen size)
+  const i = segAt(t), s = SEG[i];
+  for (const k2 in labelEls) {
+    const Lb = labelEls[k2], want = (s.labels || []).includes(k2);
+    const op = want ? smooth((t - s.start - .8) / .8) * (1 - smooth((t - s.end + .6) / .6)) : 0;
+    Lb.g.setAttribute("opacity", op.toFixed(3));
+    Lb.g.setAttribute("transform", `translate(${Lb.pin[0]} ${Lb.pin[1]}) scale(${1.25 / z})`);
+  }
+
+  // lower third
+  const lt = $("lower"), lin = smooth((t - s.start - .5) / .7) * (1 - smooth((t - s.end + .5) / .5));
+  if (s.title) { $("lchip").textContent = s.chip || ""; $("ltitle").innerHTML = s.title; }
+  lt.style.opacity = s.title ? lin : 0;
+  if (s.lt === "tr") { lt.style.left = "auto"; lt.style.right = "70px"; lt.style.bottom = "auto"; lt.style.top = "60px"; }
+  else { lt.style.left = "90px"; lt.style.right = "auto"; lt.style.top = "auto"; lt.style.bottom = "84px"; } lt.style.transform = `translateY(${(1 - lin) * 20}px)`;
+
+  // title card
+  const t0 = SEG[0];
+  $("title").style.opacity = (1 - smooth((t - 3.6) / 1.4)).toFixed(3);
+
+  // serial monitor
+  const se = segById("serial");
+  const sop = smooth((t - se.start - .6) / .8) * (1 - smooth((t - segById("outro").start - 6) / 1));
+  const S = $("serial"); S.style.opacity = sop; S.style.transform = `translateY(${(1 - sop) * -20}px)`;
+  const shown = SIM.lines.filter(l => l.t <= t).slice(-11);
+  $("sbody").innerHTML = shown.map(l => l.g ? `<span class="g">${l.txt}</span>` : l.txt.replace(/(#+)$/, m => `<span style="color:${m.length > 15 ? "#ff9f43" : "#58c48a"}">${m}</span>`)).join("\n");
+
+  // fade in/out
+  $("fade").style.opacity = Math.max(1 - clamp(t / 1.2), clamp((t - (T_END - 1.6)) / 1.5)).toFixed(3);
+
+  renderIDE(t);
+
+  // film grain
+  grainFrame(Math.floor(t * 30));
+}
+
+// ---------------- Arduino IDE (user's screenshot + animated edits) ----------------
+const IDE_S = 0.541;
+const IDE_CAM = {
+  ide_board:  [[0, 1464, 891, 1], [2.0, 1464, 891, 1], [4.0, 560, 150, 2.3], [10.8, 560, 150, 2.3], [12.6, 2200, 1650, 2.1]],
+  ide_thresh: [[0, 2200, 1650, 2.1], [2.2, 760, 430, 2.3]],
+  ide_upload: [[0, 760, 430, 2.3], [1.4, 700, 330, 1.6], [2.6, 700, 330, 1.6], [4.2, 1250, 1500, 1.5]],
+  ide_serial: [[0, 1250, 1500, 1.5], [2.6, 1250, 1500, 1.5], [4.4, 2380, 1385, 2.3], [7.0, 2380, 1385, 2.3], [8.8, 900, 1560, 1.9]],
+};
+const IDE_CUR = {
+  ide_board:  [[0, 1500, 700], [6.0, 1500, 700], [7.4, 560, 46], [8.2, 560, 46], [9.0, 480, 166], [9.6, 480, 166], [10.6, 1000, 500]],
+  ide_thresh: [[0, 1000, 500], [1.0, 1000, 500], [2.4, 525, 392]],
+  ide_upload: [[0, 525, 392], [0.5, 525, 392], [1.8, 122, 46], [3.0, 122, 46], [4.0, 1900, 700]],
+  ide_serial: [[0, 1900, 700], [0.8, 1900, 700], [2.0, 330, 1320], [2.8, 330, 1320], [3.8, 1700, 1000]],
+};
+const IDE_CLICK = {ide_board: [7.6, 9.2], ide_thresh: [2.8, 2.95], ide_upload: [2.0], ide_serial: [2.2]};
+function keysAt(keys, lt) {
+  if (lt <= keys[0][0]) return keys[0].slice(1);
+  for (let i = 1; i < keys.length; i++) if (lt < keys[i][0]) {
+    const a = keys[i - 1], b = keys[i], k = ease((lt - a[0]) / (b[0] - a[0]));
+    return a.slice(1).map((v, j) => lerp(v, b[j + 1], k));
+  }
+  return keys[keys.length - 1].slice(1);
+}
+const esc = x => x.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+function renderIDE(t) {
+  const ids = ["ide_board", "ide_thresh", "ide_upload", "ide_serial"];
+  const segs = ids.map(segById), first = segs[0], last = segs[3];
+  const ide = $("ide");
+  if (t < first.start || t > last.end) { ide.style.display = "none"; return; }
+  ide.style.display = "block";
+  const vis = smooth((t - first.start) / .9) * (1 - smooth((t - last.end + 1.0) / .9));
+  ide.style.opacity = vis;
+  const cur = segs.find(s => t >= s.start && t < s.end) || last, id = cur.id, lt = t - cur.start;
+  const lt_ = sid => t - segById(sid).start;
+
+  // camera into the screenshot
+  const [fx, fy, Z0] = keysAt(IDE_CAM[id], lt), Z = Z0 * lerp(.94, 1, smooth((t - first.start) / 1.2));
+  const sc = IDE_S * Z;
+  $("win").style.transform = `translate(${960 - fx * sc}px, ${540 - (fy + 70) * sc}px) scale(${sc})`;
+
+  // cursor + click ripples
+  const [cx, cy] = keysAt(IDE_CUR[id], lt);
+  $("cursor").style.transform = `translate(${cx}px, ${cy}px) scale(${1.25 / Z / IDE_S * .55})`;
+  let rp = 0;
+  for (const c of IDE_CLICK[id]) if (lt >= c && lt < c + .45) rp = (lt - c) / .45;
+  const R = $("ripple");
+  R.style.opacity = rp ? (1 - rp) : 0;
+  R.style.transform = `translate(${cx}px, ${cy}px) scale(${.4 + rp * 1.2})`;
+
+  // board selection
+  const fixed = t >= segById("ide_board").start + 9.25, lb = lt_("ide_board");
+  $("bPatch").style.display = fixed ? "block" : "none";
+  $("sPatch").style.display = fixed ? "block" : "none";
+  $("bMenu").style.display = (lb >= 7.7 && lb < 9.25) ? "block" : "none";
+  $("bItem2").style.background = lb > 8.7 ? "#dbe9ff" : "";
+  $("tagWrong").style.opacity = (id === "ide_board") ? smooth((lb - 4.3) / .5) * (lb < 9.25 ? 1 : 0) : 0;
+  $("tagOk").style.opacity = (id === "ide_board" && lb >= 9.4) ? smooth((lb - 9.4) / .4) : 0;
+
+  // threshold edit on line 9
+  const lth = lt_("ide_thresh");
+  const hl = lth > 1 ? (id === "ide_thresh" ? smooth((lth - 1) / .6) : 0) : 0;
+  $("l9hl").style.opacity = hl;
+  $("l9").style.background = `rgb(255,${Math.round(255 - 14 * hl)},${Math.round(255 - 57 * hl)})`;
+  const C = "// AO er ei value er beshi hole LED jolbe";
+  const num = c => `<span style="color:rgb(38,91,94)">${c}</span>`;
+  const rest = `<span style="color:rgb(78,91,94)">;</span>   <span style="color:rgb(152,165,166)">${C}</span>`;
+  const caret = (Math.floor(t * 2.2) % 2 === 0 && id === "ide_thresh") ? '<span style="border-left:2.5px solid #111;margin-right:-2.5px"></span>' : "";
+  const L9 = $("l9");
+  if (lth < 2.95) L9.style.display = "none";
+  else {
+    L9.style.display = "block";
+    const typed = ["", "1", "15", "150", "1500"][[7.9, 8.15, 8.4, 8.65].filter(x => lth >= x).length];
+    L9.innerHTML = lth < 7.9 ? `<span style="background:#b3d7ff">${num("100")}</span>${rest}` : num(typed) + caret + rest;
+  }
+  $("tagThr").style.opacity = id === "ide_thresh" ? smooth((lth - 9.0) / .5) : 0;
+
+  // upload
+  const lu = lt_("ide_upload");
+  $("upRing").style.opacity = (lu >= 2.0 && lu < 3.2) ? (1 - (lu - 2.0) / 1.2) : 0;
+  $("upRing").style.transform = `translateY(0) scale(${1 + Math.max(0, lu - 2) * .4})`;
+  $("pClip").style.display = lu > 2.2 ? "block" : "none";
+  $("panel").style.transform = `translateY(${(1 - ease((lu - 2.2) / .7)) * 520}px)`;
+  const ls = lt_("ide_serial"), serial = ls >= 2.3;
+  $("tabOut").className = serial ? "" : "on"; $("tabSer").className = serial ? "on" : "";
+  $("sbar").style.display = serial ? "flex" : "none";
+  let lines = [];
+  if (!serial) {
+    if (lu >= 3.0) lines.push("Compiling sketch...");
+    if (lu >= 4.4) lines.push("esptool --chip esp32 --port /dev/cu.usbserial-0001 write_flash ...");
+    if (lu >= 5.0) lines.push("Connecting" + ".".repeat(Math.min(8, 1 + Math.floor((lu - 5) / .25))));
+    if (lu >= 6.8) lines.push("Chip is ESP32");
+    if (lu >= 7.0) lines.push(`Writing at 0x00010000... (${Math.round(clamp((lu - 7) / 3) * 100)} %)`);
+    if (lu >= 10.2) lines.push("Hard resetting via RTS pin...");
+    $("pbody").innerHTML = lines.map(esc).join("\n");
+  } else {
+    lines = SIM.lines.filter(l => l.t <= t).slice(-9).map(l => l.txt);
+    $("pbody").innerHTML = lines.map(esc).join("\n");
+  }
+  $("toast").style.opacity = (lu >= 10.8 ? smooth((lu - 10.8) / .4) : 0) * (1 - smooth((ls - .5) / .6));
+  const bp = (ls > 4.5 && ls < 7.2) ? .5 + .5 * Math.sin((ls - 4.5) * 6) : 0;
+  $("baud").style.boxShadow = bp ? `0 0 0 ${4 + bp * 5}px rgba(255,179,92,${.5 + bp * .5})` : "none";
+  $("baud").style.fontWeight = serial ? "700" : "400";
+}
+
+const grainTiles = [];
+function makeGrain() {
+  for (let n = 0; n < 6; n++) {
+    const c = document.createElement("canvas"); c.width = 960; c.height = 540;
+    const x = c.getContext("2d"), d = x.createImageData(960, 540);
+    for (let i = 0; i < d.data.length; i += 4) { const v = Math.random() * 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; }
+    x.putImageData(d, 0, 0); grainTiles.push(c);
+  }
+}
+function grainFrame(f) { const c = $("grain").getContext("2d"); c.drawImage(grainTiles[f % 6], 0, 0); }
+
+window.init = async (assets, segs) => {
+  const load = src => new Promise(r => { const im = new Image(); im.onload = r; im.src = src; });
+  await Promise.all(Object.values(assets).map(load));
+  $("codeImg").src = assets.code;
+  makePart("jumper", assets.wire, $("layerParts"));
+  makePart("mq6", assets.mq6, $("layerParts"));
+  makePart("led", assets.led, $("layerParts"));
+  makePart("esp", assets.esp, $("layerParts"));
+  for (const id in WIRES) makeWire(id);
+  makeExtras(); makeLabels(); makeGrain();
+  setTimeline(segs);
+  return T_END;
+};
+window.render = render;
+window.debugPins = () => { for (const k in PIN) { el("circle", {cx: PIN[k][0], cy: PIN[k][1], r: 5, fill: "magenta"}, $("layerLabels")); } };
+</script>
+</body></html>
